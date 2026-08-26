@@ -83,6 +83,22 @@ class Budget < ApplicationRecord
     budget_categories.where(category_id: categories_to_remove).destroy_all if categories_to_remove.any?
   end
 
+  # Budget categories for API serialization. Persisted budgets return their real
+  # rows; an unpersisted (in-memory) budget returns one in-memory, uninitialized
+  # entry per expense category so clients still see actuals for the month.
+  def api_budget_categories
+    return budget_categories.to_a if persisted?
+
+    family.categories.expenses.alphabetically.map do |category|
+      BudgetCategory.new(
+        budget: self,
+        category: category,
+        budgeted_spending: nil,
+        currency: family.currency
+      )
+    end
+  end
+
   def uncategorized_budget_category
     budget_categories.uncategorized.tap do |bc|
       bc.budgeted_spending = [ available_to_allocate, 0 ].max
