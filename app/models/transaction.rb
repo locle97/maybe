@@ -22,6 +22,14 @@ class Transaction < ApplicationRecord
     funds_movement? || cc_payment? || loan_payment?
   end
 
+  def apply_active_rules!
+    entry.account.family.rules.where(resource_type: "transaction", active: true).each do |rule|
+      rule.apply(only: self)
+    end
+
+    reload
+  end
+
   def set_category!(category)
     if category.is_a?(String)
       category = entry.account.family.categories.find_or_create_by!(

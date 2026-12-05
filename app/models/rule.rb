@@ -39,9 +39,12 @@ class Rule < ApplicationRecord
     matching_resources_scope.count
   end
 
-  def apply(ignore_attribute_locks: false)
+  # `only` (a Transaction or array of ids) restricts the rule to specific resources
+  def apply(ignore_attribute_locks: false, only: nil)
+    scope = matching_resources_scope(only: only)
+
     actions.each do |action|
-      action.apply(matching_resources_scope, ignore_attribute_locks: ignore_attribute_locks)
+      action.apply(scope, ignore_attribute_locks: ignore_attribute_locks)
     end
   end
 
@@ -62,8 +65,9 @@ class Rule < ApplicationRecord
   end
 
   private
-    def matching_resources_scope
+    def matching_resources_scope(only: nil)
       scope = registry.resource_scope
+      scope = scope.where(id: only) if only
 
       # 1. Prepare the query with joins required by conditions
       conditions.each do |condition|

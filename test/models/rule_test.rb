@@ -10,6 +10,22 @@ class RuleTest < ActiveSupport::TestCase
     @groceries_category = @family.categories.create!(name: "Groceries")
   end
 
+  test "apply with only: touches just that transaction" do
+    a = create_transaction(account: @account, name: "BHX 1")
+    b = create_transaction(account: @account, name: "BHX 2")
+
+    rule = Rule.create!(
+      family: @family, resource_type: "transaction", active: true,
+      conditions: [ Rule::Condition.new(condition_type: "transaction_name", operator: "like", value: "BHX") ],
+      actions: [ Rule::Action.new(action_type: "set_transaction_category", value: @groceries_category.id) ]
+    )
+
+    rule.apply(only: a.transaction)
+
+    assert_equal @groceries_category, a.transaction.reload.category
+    assert_nil b.transaction.reload.category
+  end
+
   test "basic rule" do
     transaction_entry = create_transaction(date: Date.current, account: @account, merchant: @whole_foods_merchant)
 
