@@ -94,6 +94,13 @@ class DiscordInteractionTest < ActiveSupport::TestCase
     assert_operator response[:data][:components][0][:components][0][:label].length, :<=, 45
   end
 
+  test "modal prefill respects the 50 char input limit" do
+    @entry.update!(notes: "X" * 80)
+    @transaction.update!(category: categories(:food_and_drink))
+    response = interaction({ "type" => 3, "data" => { "custom_id" => "rule:#{@transaction.id}" } })
+    assert_equal 50, response[:data][:components][0][:components][0][:value].length
+  end
+
   test "rule modal submit creates rule" do
     @transaction.update!(category: categories(:food_and_drink))
     response = nil

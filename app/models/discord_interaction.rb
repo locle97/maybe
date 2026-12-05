@@ -74,7 +74,7 @@ class DiscordInteraction
           components: [ { type: 1, components: [
             {
               type: 4, custom_id: "keyword", label: "Keyword → #{category.name}".truncate(45),
-              style: 1, required: true, max_length: 50, value: transaction.suggested_rule_keyword.presence
+              style: 1, required: true, max_length: 50, value: transaction.suggested_rule_keyword.first(50).presence
             }.compact
           ] } ]
         }
