@@ -90,8 +90,24 @@ class WebhooksControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "discord failure does not affect response" do
-    post_sepay(payload)
+    DiscordNotifyTransactionJob.stubs(:perform_later).raises(StandardError, "redis down")
+    Sentry.expects(:capture_exception).once
+
+    assert_difference "Entry.count", 1 do
+      post_sepay(payload)
+    end
 
     assert_response :ok
+    assert_equal({ "success" => true }, response.parsed_body)
+  end
+
+  test "invalid JSON body with json content type is 400" do
+    assert_no_difference "Entry.count" do
+      post webhooks_sepay_url(account_id: @account.id), params: "not json",
+        headers: { "Authorization" => "Apikey #{@api_key.display_key}", "Content-Type" => "application/json" }
+    end
+
+    assert_response :bad_request
+    assert_equal false, response.parsed_body["success"]
   end
 end

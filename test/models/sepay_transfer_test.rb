@@ -86,6 +86,7 @@ class SepayTransferTest < ActiveSupport::TestCase
 
   test "post-save failures still return created" do
     Transaction.any_instance.stubs(:apply_active_rules!).raises(StandardError, "boom")
+    Sentry.expects(:capture_exception).once
 
     result = record
 

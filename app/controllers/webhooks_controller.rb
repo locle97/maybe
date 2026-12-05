@@ -2,6 +2,10 @@ class WebhooksController < ApplicationController
   skip_before_action :verify_authenticity_token
   skip_authentication
 
+  rescue_from ActionDispatch::Http::Parameters::ParseError do |error|
+    render json: { success: false, error: "invalid payload" }, status: :bad_request
+  end
+
   def plaid
     webhook_body = request.body.read
     plaid_verification_header = request.headers["Plaid-Verification"]
@@ -63,7 +67,7 @@ class WebhooksController < ApplicationController
     return render json: { success: false, error: "account not found" }, status: :not_found unless account
 
     result = SepayTransfer.new(account: account, payload: sepay_payload).record
-    DiscordNotifyTransactionJob.perform_later(result.entry.transaction) if result.status == :created
+    notify_discord(result.entry.transaction) if result.status == :created
 
     render json: { success: true }, status: :ok
   rescue SepayTransfer::InvalidPayload, JSON::ParserError => error
@@ -74,6 +78,13 @@ class WebhooksController < ApplicationController
   end
 
   private
+    def notify_discord(transaction)
+      DiscordNotifyTransactionJob.perform_later(transaction)
+    rescue StandardError => e
+      Sentry.capture_exception(e)
+      Rails.logger.error("Discord notify enqueue failed: #{e.message}")
+    end
+
     def authenticate_sepay_key
       match = request.headers["Authorization"].to_s.match(/\AApikey (.+)\z/)
       return unless match
