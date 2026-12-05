@@ -34,6 +34,12 @@ class DiscordTransactionMessageTest < ActiveSupport::TestCase
     assert select_of(message)[:options].find { |o| o[:value] == category.id }[:default]
   end
 
+  test "save as rule button only when categorized" do
+    t = build(category: categories(:food_and_drink))
+    ids = DiscordTransactionMessage.new(t).to_h[:components][1][:components].map { |b| b[:custom_id] }
+    assert_equal [ "note:#{t.id}", "rule:#{t.id}", "skip:#{t.id}" ], ids
+  end
+
   test "skipped message has no components" do
     message = DiscordTransactionMessage.new(build, state: :skipped).to_h
 

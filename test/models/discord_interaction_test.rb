@@ -69,4 +69,48 @@ class DiscordInteractionTest < ActiveSupport::TestCase
     assert_equal 4, response[:type]
     assert_equal "Transaction not found", response[:data][:content]
   end
+
+  def submit_rule(keyword)
+    interaction({ "type" => 5, "data" => { "custom_id" => "rule_modal:#{@transaction.id}",
+      "components" => [ { "components" => [ { "custom_id" => "keyword", "value" => keyword } ] } ] } })
+  end
+
+  test "rule button opens modal prefilled with guess" do
+    @transaction.update!(category: categories(:food_and_drink))
+    response = interaction({ "type" => 3, "data" => { "custom_id" => "rule:#{@transaction.id}" } })
+    input = response[:data][:components][0][:components][0]
+
+    assert_equal 9, response[:type]
+    assert_equal "rule_modal:#{@transaction.id}", response[:data][:custom_id]
+    assert_equal "BHX", input[:value]
+    assert_equal "keyword", input[:custom_id]
+    assert_equal "Keyword → Food & Drink", input[:label]
+  end
+
+  test "modal label is capped at 45 chars" do
+    long = @family.categories.create!(name: "A" * 60, color: "#000000", lucide_icon: "shapes")
+    @transaction.update!(category: long)
+    response = interaction({ "type" => 3, "data" => { "custom_id" => "rule:#{@transaction.id}" } })
+    assert_operator response[:data][:components][0][:components][0][:label].length, :<=, 45
+  end
+
+  test "rule modal submit creates rule" do
+    @transaction.update!(category: categories(:food_and_drink))
+    response = nil
+    assert_difference("@family.rules.count", 1) { response = submit_rule("BHX") }
+
+    assert_equal 4, response[:type]
+    assert_equal 64, response[:data][:flags]
+    assert_equal "📌 Rule saved: name contains `BHX` → Food & Drink", response[:data][:content]
+  end
+
+  test "rule modal submit refuses duplicate, blank and missing category" do
+    @transaction.update!(category: categories(:food_and_drink))
+    assert_no_difference("Rule.count") do
+      assert_equal "A rule for `Starbucks` already exists", submit_rule("Starbucks")[:data][:content]
+      assert_equal "Keyword is required", submit_rule("  ")[:data][:content]
+      @transaction.update!(category: nil)
+      assert_equal "Choose a category first", submit_rule("BHX")[:data][:content]
+    end
+  end
 end

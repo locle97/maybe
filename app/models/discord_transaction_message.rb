@@ -56,11 +56,16 @@ class DiscordTransactionMessage
 
       rows = []
       rows << { type: 1, components: [ category_select ] } if category_options.any?
-      rows << { type: 1, components: [
-        { type: 2, style: 2, label: "Add note", custom_id: "note:#{transaction.id}" },
-        { type: 2, style: 4, label: "Skip", custom_id: "skip:#{transaction.id}" }
-      ] }
+      rows << { type: 1, components: buttons }
       rows
+    end
+
+    def buttons
+      [
+        { type: 2, style: 2, label: "Add note", custom_id: "note:#{transaction.id}" },
+        ({ type: 2, style: 1, label: "Save as rule", custom_id: "rule:#{transaction.id}" } if transaction.category),
+        { type: 2, style: 4, label: "Skip", custom_id: "skip:#{transaction.id}" }
+      ].compact
     end
 
     def category_select
