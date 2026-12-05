@@ -32,8 +32,13 @@ class SepayTransfer
       return Result.new(status: :duplicate, entry: nil)
     end
 
-    entry.transaction.apply_active_rules!
-    entry.sync_account_later
+    begin
+      entry.transaction.apply_active_rules!
+      entry.sync_account_later
+    rescue StandardError => e
+      Sentry.capture_exception(e)
+      Rails.logger.error("SepayTransfer post-save failure: #{e.message}")
+    end
 
     Result.new(status: :created, entry: entry)
   end

@@ -54,4 +54,38 @@ class WebhooksController < ApplicationController
       head :bad_request
     end
   end
+
+  def sepay
+    api_key = authenticate_sepay_key
+    return render json: { success: false, error: "unauthorized" }, status: :unauthorized unless api_key
+
+    account = api_key.user.family.accounts.find_by(id: params[:account_id])
+    return render json: { success: false, error: "account not found" }, status: :not_found unless account
+
+    result = SepayTransfer.new(account: account, payload: sepay_payload).record
+    DiscordNotifyTransactionJob.perform_later(result.entry.transaction) if result.status == :created
+
+    render json: { success: true }, status: :ok
+  rescue SepayTransfer::InvalidPayload, JSON::ParserError => error
+    render json: { success: false, error: error.message }, status: :bad_request
+  rescue => error
+    Sentry.capture_exception(error)
+    render json: { success: false, error: "internal error" }, status: :internal_server_error
+  end
+
+  private
+    def authenticate_sepay_key
+      match = request.headers["Authorization"].to_s.match(/\AApikey (.+)\z/)
+      return unless match
+
+      api_key = ApiKey.find_by_value(match[1])
+      api_key if api_key&.scopes&.include?("read_write")
+    end
+
+    def sepay_payload
+      payload = request.media_type.to_s.include?("json") ? JSON.parse(request.raw_post) : request.request_parameters
+      raise SepayTransfer::InvalidPayload, "payload must be an object" unless payload.is_a?(Hash)
+
+      payload.to_h.stringify_keys
+    end
 end
