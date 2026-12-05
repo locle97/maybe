@@ -258,6 +258,7 @@ Rails.application.routes.draw do
     post "plaid_eu"
     post "stripe"
     post "sepay"
+    post "discord"
   end
 
   get "redis-configuration-error", to: "pages#redis_configuration_error"

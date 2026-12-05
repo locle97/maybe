@@ -110,4 +110,39 @@ class WebhooksControllerTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
     assert_equal false, response.parsed_body["success"]
   end
+
+  def post_discord(body, key:, signature: nil, timestamp: "1700000000")
+    signature ||= key.sign(nil, timestamp + body).unpack1("H*")
+    post webhooks_discord_url, params: body, headers: {
+      "Content-Type" => "application/json", "X-Signature-Ed25519" => signature, "X-Signature-Timestamp" => timestamp
+    }
+  end
+
+  def with_discord_env(key, &block)
+    ClimateControl.modify(DISCORD_PUBLIC_KEY: key.raw_public_key.unpack1("H*"), DISCORD_BOT_TOKEN: "t", DISCORD_CHANNEL_ID: "1", &block)
+  end
+
+  test "discord signed ping returns pong" do
+    key = OpenSSL::PKey.generate_key("ED25519")
+    with_discord_env(key) { post_discord('{"type":1}', key: key) }
+
+    assert_response :ok
+    assert_equal({ "type" => 1 }, response.parsed_body)
+  end
+
+  test "discord bad signature is unauthorized" do
+    key = OpenSSL::PKey.generate_key("ED25519")
+    with_discord_env(key) { post_discord('{"type":1}', key: key, signature: "00" * 64) }
+
+    assert_response :unauthorized
+  end
+
+  test "discord unconfigured is unauthorized" do
+    key = OpenSSL::PKey.generate_key("ED25519")
+    ClimateControl.modify(DISCORD_PUBLIC_KEY: nil, DISCORD_BOT_TOKEN: nil, DISCORD_CHANNEL_ID: nil) do
+      post_discord('{"type":1}', key: key)
+    end
+
+    assert_response :unauthorized
+  end
 end

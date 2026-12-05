@@ -77,6 +77,22 @@ class WebhooksController < ApplicationController
     render json: { success: false, error: "internal error" }, status: :internal_server_error
   end
 
+  def discord
+    provider = Provider::Discord.from_env
+    valid = provider&.valid_signature?(
+      raw_body: request.raw_post,
+      signature: request.headers["X-Signature-Ed25519"],
+      timestamp: request.headers["X-Signature-Timestamp"]
+    )
+
+    unless valid
+      Rails.logger.warn("Discord interaction rejected: invalid signature") if provider
+      return head :unauthorized
+    end
+
+    render json: DiscordInteraction.new(JSON.parse(request.raw_post)).response
+  end
+
   private
     def notify_discord(transaction)
       DiscordNotifyTransactionJob.perform_later(transaction)
