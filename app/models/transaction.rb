@@ -30,6 +30,37 @@ class Transaction < ApplicationRecord
     reload
   end
 
+  RULE_KEYWORD_FILLER = %w[chuyen tien thanh toan ck ct tt nhan tu den gd ft qua cho mbvcb ibft].freeze
+
+  class RuleExistsError < StandardError; end
+
+  # Best guess at a merchant keyword in the original bank memo, for "name contains" rules
+  def suggested_rule_keyword
+    source = entry.notes.presence || entry.name.to_s
+
+    source.split(/[^[:alnum:]]+/).find do |token|
+      token.present? && !token.match?(/\A\d+\z/) && !RULE_KEYWORD_FILLER.include?(fold_diacritics(token))
+    end.to_s
+  end
+
+  # Creates an active family rule: name contains `keyword` → this transaction's category
+  def create_category_rule!(keyword)
+    keyword = keyword.to_s.strip
+    raise ArgumentError, "keyword is required" if keyword.blank?
+    raise ArgumentError, "category is required" if category.nil?
+
+    family = entry.account.family
+    raise RuleExistsError, keyword if name_rule_exists?(family, keyword)
+
+    family.rules.create!(
+      resource_type: "transaction",
+      active: true,
+      name: "#{keyword} → #{category.name}",
+      conditions_attributes: [ { condition_type: "transaction_name", operator: "like", value: keyword } ],
+      actions_attributes: [ { action_type: "set_transaction_category", value: category.id } ]
+    )
+  end
+
   def set_category!(category)
     if category.is_a?(String)
       category = entry.account.family.categories.find_or_create_by!(
@@ -39,4 +70,16 @@ class Transaction < ApplicationRecord
 
     update!(category: category)
   end
+
+  private
+    def fold_diacritics(token)
+      token.unicode_normalize(:nfd).gsub(/\p{Mn}/, "").tr("đĐ", "dD").downcase
+    end
+
+    def name_rule_exists?(family, keyword)
+      Rule::Condition.joins(:rule)
+        .where(rules: { family_id: family.id }, condition_type: "transaction_name", operator: "like")
+        .where("LOWER(rule_conditions.value) = ?", keyword.downcase)
+        .exists?
+    end
 end
