@@ -26,9 +26,8 @@ class ApiKey < ApplicationRecord
     return nil unless plain_key
 
     # Find by encrypted display_key (deterministic encryption allows querying)
-    find_by(display_key: plain_key)&.tap do |api_key|
-      return api_key if api_key.active?
-    end
+    api_key = find_by(display_key: plain_key)
+    api_key if api_key&.active?
   end
 
   def self.generate_secure_key

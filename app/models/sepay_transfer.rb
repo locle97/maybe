@@ -34,10 +34,16 @@ class SepayTransfer
 
     begin
       entry.transaction.apply_active_rules!
+    rescue StandardError => e
+      Sentry.capture_exception(e)
+      Rails.logger.error("SepayTransfer rules failure: #{e.message}")
+    end
+
+    begin
       entry.sync_account_later
     rescue StandardError => e
       Sentry.capture_exception(e)
-      Rails.logger.error("SepayTransfer post-save failure: #{e.message}")
+      Rails.logger.error("SepayTransfer sync enqueue failure: #{e.message}")
     end
 
     Result.new(status: :created, entry: entry)

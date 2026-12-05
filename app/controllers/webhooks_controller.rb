@@ -2,6 +2,9 @@ class WebhooksController < ApplicationController
   skip_before_action :verify_authenticity_token
   skip_authentication
 
+  # Relies on `params` being parsed before the action runs (StoreLocation
+  # before_action touches it); otherwise params[:account_id] would raise inside
+  # the action and be caught by the generic rescue (500) instead of this 400.
   rescue_from ActionDispatch::Http::Parameters::ParseError do |error|
     render json: { success: false, error: "invalid payload" }, status: :bad_request
   end
@@ -106,7 +109,10 @@ class WebhooksController < ApplicationController
       return unless match
 
       api_key = ApiKey.find_by_value(match[1])
-      api_key if api_key&.scopes&.include?("read_write")
+      return unless api_key&.active? && api_key.scopes&.include?("read_write")
+
+      api_key.update_last_used!
+      api_key
     end
 
     def sepay_payload

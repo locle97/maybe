@@ -13,6 +13,14 @@ class ApiKeyTest < ActiveSupport::TestCase
     )
   end
 
+  test "find_by_value returns active keys only" do
+    @api_key.save!
+    assert_equal @api_key, ApiKey.find_by_value("test_plain_key_123")
+
+    @api_key.revoke!
+    assert_nil ApiKey.find_by_value("test_plain_key_123")
+  end
+
   test "should be valid with valid attributes" do
     assert @api_key.valid?
   end

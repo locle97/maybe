@@ -93,4 +93,11 @@ class SepayTransferTest < ActiveSupport::TestCase
     assert_equal :created, result.status
     assert Entry.exists?(result.entry.id)
   end
+
+  test "rule failure does not skip account sync" do
+    Transaction.any_instance.stubs(:apply_active_rules!).raises(StandardError, "boom")
+    Entry.any_instance.expects(:sync_account_later).once
+
+    assert_equal :created, record.status
+  end
 end

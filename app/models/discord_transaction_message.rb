@@ -9,7 +9,7 @@ class DiscordTransactionMessage
   end
 
   def to_h
-    { content: content, components: components }
+    { content: content, components: components, allowed_mentions: { parse: [] } }
   end
 
   private
@@ -54,13 +54,13 @@ class DiscordTransactionMessage
     def components
       return [] if state == :skipped
 
-      [
-        { type: 1, components: [ category_select ] },
-        { type: 1, components: [
-          { type: 2, style: 2, label: "Add note", custom_id: "note:#{transaction.id}" },
-          { type: 2, style: 4, label: "Skip", custom_id: "skip:#{transaction.id}" }
-        ] }
-      ]
+      rows = []
+      rows << { type: 1, components: [ category_select ] } if category_options.any?
+      rows << { type: 1, components: [
+        { type: 2, style: 2, label: "Add note", custom_id: "note:#{transaction.id}" },
+        { type: 2, style: 4, label: "Skip", custom_id: "skip:#{transaction.id}" }
+      ] }
+      rows
     end
 
     def category_select
@@ -73,11 +73,16 @@ class DiscordTransactionMessage
     end
 
     def category_options
+      @category_options ||= build_category_options
+    end
+
+    def build_category_options
       categories = entry.account.family.categories.alphabetically.to_a
 
       if categories.size > MAX_OPTIONS
         classification = income? ? "income" : "expense"
-        categories = categories.select { |c| c.classification == classification }.first(MAX_OPTIONS)
+        matching = categories.select { |c| c.classification == classification }
+        categories = (matching.presence || categories).first(MAX_OPTIONS)
       end
 
       categories.map do |category|

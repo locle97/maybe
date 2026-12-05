@@ -23,6 +23,30 @@ class WebhooksControllerTest < ActionDispatch::IntegrationTest
     post webhooks_sepay_url(account_id: account_id), params: body.to_json, headers: headers.merge("Content-Type" => "application/json")
   end
 
+  test "revoked key is unauthorized" do
+    @api_key.revoke!
+
+    assert_no_difference "Entry.count" do
+      post_sepay(payload)
+    end
+    assert_response :unauthorized
+  end
+
+  test "expired key is unauthorized" do
+    @api_key.update_column(:expires_at, 1.day.ago)
+
+    assert_no_difference "Entry.count" do
+      post_sepay(payload)
+    end
+    assert_response :unauthorized
+  end
+
+  test "successful auth updates last_used_at" do
+    post_sepay(payload)
+
+    assert_not_nil @api_key.reload.last_used_at
+  end
+
   test "records transfer and returns exact success body" do
     assert_difference "Entry.count", 1 do
       post_sepay(payload)

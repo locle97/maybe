@@ -56,4 +56,26 @@ class DiscordTransactionMessageTest < ActiveSupport::TestCase
     ids = @family.categories.where(classification: "income").pluck(:id)
     assert options.all? { |o| ids.include?(o[:value]) }
   end
+
+  test "disables mention parsing" do
+    assert_equal({ parse: [] }, DiscordTransactionMessage.new(build).to_h[:allowed_mentions])
+  end
+
+  test "falls back to first 25 alphabetical when classification filter yields none" do
+    @family.categories.destroy_all
+    30.times { |i| @family.categories.create!(name: "Exp #{format('%02d', i)}", classification: "expense", color: "#fd7f6f", lucide_icon: "shapes") }
+
+    options = select_of(DiscordTransactionMessage.new(build(amount: -100)).to_h)[:options]
+    assert_equal 25, options.size
+    assert_equal "Exp 00", options.first[:label]
+  end
+
+  test "omits select row when family has no categories" do
+    @family.categories.destroy_all
+    t = build
+    message = DiscordTransactionMessage.new(t).to_h
+
+    assert_equal 1, message[:components].size
+    assert_equal [ "note:#{t.id}", "skip:#{t.id}" ], message[:components][0][:components].map { |b| b[:custom_id] }
+  end
 end
