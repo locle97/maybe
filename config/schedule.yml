@@ -18,3 +18,9 @@ run_security_health_checks:
   class: "SecurityHealthCheckJob"
   queue: "scheduled"
   description: "Runs security health checks to detect issues with security data"
+
+discord_daily_summary:
+  cron: "0 23 * * * Asia/Ho_Chi_Minh"
+  class: "DiscordDailySummaryJob"
+  queue: "scheduled"
+  description: "Posts the daily money summary to Discord for opted-in accounts"
