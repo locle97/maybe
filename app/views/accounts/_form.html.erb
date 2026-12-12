@@ -16,6 +16,12 @@
     <% end %>
 
     <%= yield form %>
+
+    <fieldset class="space-y-2 pt-2">
+      <legend class="text-sm font-medium text-primary">Discord summary</legend>
+      <%= form.check_box :discord_summary_enabled, label: "Send daily summary to Discord" %>
+      <%= form.text_field :discord_summary_channel_id, label: "Discord channel ID", placeholder: "Leave blank to use default channel" %>
+    </fieldset>
   </div>
 
   <%= form.submit %>

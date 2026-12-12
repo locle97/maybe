@@ -1,5 +1,5 @@
 class AccountsController < ApplicationController
-  before_action :set_account, only: %i[sync sparkline toggle_active show destroy]
+  before_action :set_account, only: %i[sync discord_summary sparkline toggle_active show destroy]
   include Periodable
 
   def index
@@ -31,6 +31,11 @@ class AccountsController < ApplicationController
     end
 
     redirect_to account_path(@account)
+  end
+
+  def discord_summary
+    DiscordDailySummaryJob.perform_later(@account)
+    redirect_to account_path(@account), notice: "Discord summary queued"
   end
 
   def sparkline

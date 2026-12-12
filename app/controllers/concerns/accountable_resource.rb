@@ -81,6 +81,7 @@ module AccountableResource
     def account_params
       params.require(:account).permit(
         :name, :balance, :subtype, :currency, :accountable_type, :return_to,
+        :discord_summary_enabled, :discord_summary_channel_id,
         accountable_attributes: self.class.permitted_accountable_attributes
       )
     end

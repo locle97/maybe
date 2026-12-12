@@ -159,6 +159,7 @@ Rails.application.routes.draw do
   resources :accounts, only: %i[index new show destroy], shallow: true do
     member do
       post :sync
+      post :discord_summary
       get :sparkline
       patch :toggle_active
     end

@@ -40,4 +40,20 @@ class Provider::DiscordTest < ActiveSupport::TestCase
       assert_equal "1", Provider::Discord.from_env.channel_id
     end
   end
+
+  test "create_message posts to override channel when given" do
+    stub_request(:post, "https://discord.com/api/v10/channels/777/messages")
+      .with(body: { content: "override" }.to_json)
+      .to_return(status: 200, body: { id: "777" }.to_json)
+
+    assert_equal "777", @discord.create_message({ content: "override" }, channel_id: "777")["id"]
+  end
+
+  test "create_message falls back to default channel when override blank" do
+    stub_request(:post, "https://discord.com/api/v10/channels/123/messages")
+      .with(body: { content: "fallback" }.to_json)
+      .to_return(status: 200, body: { id: "123" }.to_json)
+
+    assert_equal "123", @discord.create_message({ content: "fallback" }, channel_id: "")["id"]
+  end
 end

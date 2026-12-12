@@ -13,6 +13,17 @@
     ) %>
   <% end %>
 
+  <% if Provider::Discord.from_env %>
+    <% menu.with_item(
+      variant: "button",
+      text: "Send Discord summary",
+      href: discord_summary_account_path(account),
+      method: :post,
+      icon: "send",
+      data: { turbo_frame: :_top }
+    ) %>
+  <% end %>
+
   <% unless account.linked? %>
     <% menu.with_item(
       variant: "button",

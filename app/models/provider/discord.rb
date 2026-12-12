@@ -20,8 +20,8 @@ class Provider::Discord
     @channel_id = channel_id
   end
 
-  def create_message(payload)
-    response = client.post("channels/#{channel_id}/messages") do |req|
+  def create_message(payload, channel_id: nil)
+    response = client.post("channels/#{channel_id.presence || @channel_id}/messages") do |req|
       req.headers["Authorization"] = "Bot #{@bot_token}"
       req.headers["Content-Type"] = "application/json"
       req.body = payload.to_json
