@@ -66,4 +66,13 @@ class DiscordDailySummaryJobTest < ActiveJob::TestCase
     assert_equal "DiscordDailySummaryJob", entry["class"]
     assert_equal "0 23 * * * Asia/Ho_Chi_Minh", entry["cron"]
   end
+
+  test "sends for given account even when not enabled" do
+    account = accounts(:depository)
+    account.update!(discord_summary_enabled: false, discord_summary_channel_id: "555")
+
+    Provider::Discord.any_instance.expects(:create_message).with(anything, channel_id: "555").once
+
+    with_discord { DiscordDailySummaryJob.perform_now(account) }
+  end
 end

@@ -1,12 +1,16 @@
 class DiscordDailySummaryJob < ApplicationJob
   queue_as :scheduled
 
-  def perform
+  # Without an account, sends for every opted-in account (nightly cron).
+  # With an account, sends only that one, regardless of its opt-in (manual send).
+  def perform(account = nil)
     discord = Provider::Discord.from_env
     return if discord.nil?
 
-    Account.discord_summary_enabled.includes(:family).find_each do |account|
-      send_summary(discord, account)
+    return send_summary(discord, account) if account
+
+    Account.discord_summary_enabled.includes(:family).find_each do |enabled_account|
+      send_summary(discord, enabled_account)
     end
   end
 
