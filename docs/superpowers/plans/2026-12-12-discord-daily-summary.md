@@ -230,3 +230,26 @@ Expected: all pass, with no new offenses.
 git add app/jobs/discord_daily_summary_job.rb config/schedule.yml test/jobs/discord_daily_summary_job_test.rb
 git commit -m "Add nightly Discord daily summary job"
 ```
+
+---
+
+### Task 4: Manual send (added mid-execution at the user's request)
+
+**Files:**
+- Modify: `app/jobs/discord_daily_summary_job.rb` (`perform(account = nil)`)
+- Modify: `config/routes.rb` (accounts member `post :discord_summary`)
+- Modify: `app/controllers/accounts_controller.rb` (action + `set_account`)
+- Modify: `app/views/accounts/show/_menu.html.erb`
+- Test: `test/jobs/discord_daily_summary_job_test.rb`, `test/controllers/accounts_controller_test.rb`
+
+**Interfaces:**
+- Consumes: Task 3's job.
+- Produces: `DiscordDailySummaryJob#perform(account = nil)`. With an account, it sends only that account's summary, regardless of `discord_summary_enabled`. `discord_summary_account_path(account)`.
+
+- [ ] **Step 1: Failing tests**
+  - Job `"sends for given account even when not enabled"`: `accounts(:depository)` is disabled with channel `"555"`, so `create_message` is called once with `channel_id: "555"`, via `perform_now(accounts(:depository))`.
+  - Controller `"discord_summary enqueues job and redirects"`: `assert_enqueued_with(job: DiscordDailySummaryJob, args: [ @account ])` around `post discord_summary_account_path(@account)`, then `assert_redirected_to account_path(@account)`.
+- [ ] **Step 2: Run them and watch them fail** (wrong number of arguments / no route).
+- [ ] **Step 3: Implement.** The menu item is `variant: "button"`, with text `"Send Discord summary"`, icon `"send"`, `href: discord_summary_account_path(account)` and `method: :post`, rendered only `if Provider::Discord.from_env`.
+- [ ] **Step 4: Run them and confirm they pass**, along with the full pre-PR checks.
+- [ ] **Step 5: Commit** with "Allow sending Discord summary manually".

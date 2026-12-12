@@ -39,6 +39,7 @@ Replace the n8n "Summary money" workflow with a job built into Maybe. Any accoun
 - **`DiscordDailySummaryJob`:** returns early if `Provider::Discord.from_env` is nil. For each enabled account, it computes `date` as today in the family's timezone, then sends the message to the account's channel or the default one. A failure on one account is logged and does not stop the others.
 - **Schedule:** `config/schedule.yml` entry `discord_daily_summary`, cron `"0 23 * * * Asia/Ho_Chi_Minh"`, queue `scheduled`.
 - **UI:** a "Discord summary" section on the shared account edit form (`accounts/_form.html.erb`), with a checkbox and a channel ID text field. Both attributes are permitted in `AccountableResource#account_params`.
+- **Manual send (added 2026-12-12 at the user's request):** a "Send Discord summary" item in the account menu (`accounts/show/_menu.html.erb`), shown only when Discord is configured, posts to `POST /accounts/:id/discord_summary` (`AccountsController#discord_summary`). That enqueues `DiscordDailySummaryJob.perform_later(account)` and redirects back with the notice "Discord summary queued". A manual send ignores the nightly toggle and uses the same channel fallback.
 - **Tests:** test the message content (budget lines, today's lines, the empty day, the cutoff) and the job (only enabled accounts, channel override, one failure doesn't block the others, a no-op without env config).
 
 ## Calls I made (correct if wrong)

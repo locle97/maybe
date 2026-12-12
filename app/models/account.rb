@@ -23,6 +23,7 @@ class Account < ApplicationRecord
   scope :liabilities, -> { where(classification: "liability") }
   scope :alphabetically, -> { order(:name) }
   scope :manual, -> { where(plaid_account_id: nil) }
+  scope :discord_summary_enabled, -> { visible.where(discord_summary_enabled: true) }
 
   has_one_attached :logo
 

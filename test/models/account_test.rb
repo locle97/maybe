@@ -31,4 +31,11 @@ class AccountTest < ActiveSupport::TestCase
     assert_equal "Investments", account.short_subtype_label
     assert_equal "Investments", account.long_subtype_label
   end
+
+  test "discord_summary_enabled scope returns only enabled visible accounts" do
+    accounts(:depository).update!(discord_summary_enabled: true)
+    accounts(:credit_card).update!(discord_summary_enabled: true, status: "disabled")
+
+    assert_equal [ accounts(:depository) ], Account.discord_summary_enabled.to_a
+  end
 end
