@@ -6,6 +6,7 @@ class DiscordDailySummaryMessageTest < ActiveSupport::TestCase
   setup do
     travel_to Date.new(2026, 12, 12)
     @family = families(:dylan_family)
+    @family.update!(currency: "VND")
     @account = @family.accounts.create!(name: "VCB", balance: 0, currency: "VND", accountable: Depository.new)
     Budget.stubs(:find_or_bootstrap).returns(OpenStruct.new(actual_income: 1_000_000, actual_spending: 400_000))
   end
@@ -87,5 +88,20 @@ class DiscordDailySummaryMessageTest < ActiveSupport::TestCase
 
   test "disables mentions" do
     assert_equal({ parse: [] }, DiscordDailySummaryMessage.new(@account, date: Date.current).to_h[:allowed_mentions])
+  end
+
+  test "monthly lines use family currency even when account currency differs" do
+    @account.update!(currency: "USD")
+
+    assert_includes content, "📈 Thu nhập tháng: 1.000.000 ₫"
+    assert_includes content, "💰 Số dư còn lại (tháng): 600.000 ₫"
+  end
+
+  test "renders with a real budget" do
+    Budget.unstub(:find_or_bootstrap)
+    add(amount: 50_000, name: "Pho")
+
+    assert_includes content, "📈 Thu nhập tháng: "
+    assert_includes content, "- Pho (Uncategorized): 50.000 ₫"
   end
 end

@@ -33,9 +33,9 @@ class DiscordDailySummaryMessage
     def summary_lines
       [
         "📊 Tổng kết ngày #{date.strftime("%d/%m/%Y")} — #{account.name}",
-        "💰 Số dư còn lại (tháng): #{money(monthly_income - monthly_spending)}",
-        "📈 Thu nhập tháng: #{money(monthly_income)}",
-        "📉 Chi tiêu tháng: #{money(monthly_spending)}",
+        "💰 Số dư còn lại (tháng): #{money(monthly_income - monthly_spending, family_currency)}",
+        "📈 Thu nhập tháng: #{money(monthly_income, family_currency)}",
+        "📉 Chi tiêu tháng: #{money(monthly_spending, family_currency)}",
         "🔴 Tổng chi hôm nay: #{money(entries.select { |e| e.amount.positive? }.sum(&:amount))}",
         "🟢 Tổng thu hôm nay: #{money(entries.select { |e| e.amount.negative? }.sum(&:amount).abs)}"
       ]
@@ -68,8 +68,13 @@ class DiscordDailySummaryMessage
       budget ? budget.actual_spending.to_d : 0
     end
 
-    def money(value)
-      return Money.new(value, account.currency).format unless account.currency == "VND"
+    # Monthly budget totals are family-wide, in the family's currency.
+    def family_currency
+      account.family.currency
+    end
+
+    def money(value, currency = account.currency)
+      return Money.new(value, currency).format unless currency == "VND"
 
       digits = value.abs.round.to_i.to_s.reverse.scan(/\d{1,3}/).join(".").reverse
       "#{"-" if value.negative?}#{digits} ₫"
